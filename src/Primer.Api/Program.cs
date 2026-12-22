@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using Primer.Api.Errors;
 using Primer.Api.Startup;
 using Primer.Application.Auth;
+using Primer.Application.Cohorts;
 using Primer.Application.Common;
 using Primer.Infrastructure.Auth;
 using Primer.Infrastructure.Persistence;
@@ -39,7 +40,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<CohortService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<ICohortRepository, CohortRepository>();
 builder.Services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 builder.Services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
 builder.Services.AddSingleton<IClock, SystemClock>();

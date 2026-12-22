@@ -68,6 +68,18 @@ public class CohortRulesTests
         Assert.Throws<CohortLifecycleException>(act);
     }
 
+    [Fact]
+    public void Removing_a_member_stops_them_being_active()
+    {
+        var cohort = SampleCohort();
+        var menteeId = Guid.NewGuid();
+        cohort.AddMember(menteeId, MembershipRole.Mentee, Now);
+
+        cohort.RemoveMember(menteeId);
+
+        Assert.False(cohort.HasActiveMember(menteeId));
+    }
+
     private static Cohort SampleCohort()
     {
         return Cohort.Create("DotNet", "Foundation notes", new DateOnly(2026, 12, 1), new DateOnly(2027, 3, 1), Now);

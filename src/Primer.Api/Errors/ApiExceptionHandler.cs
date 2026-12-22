@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Primer.Application.Auth;
+using Primer.Application.Common;
 using Primer.Domain.Common;
 using Primer.Domain.Users;
 
@@ -16,6 +17,8 @@ public sealed class ApiExceptionHandler : IExceptionHandler
             WeakPasswordException weak => (StatusCodes.Status400BadRequest, weak.Message),
             InvalidRoleException role => (StatusCodes.Status400BadRequest, role.Message),
             AdminRegistrationNotAllowedException admin => (StatusCodes.Status400BadRequest, admin.Message),
+            ForbiddenException forbidden => (StatusCodes.Status403Forbidden, forbidden.Message),
+            NotFoundException missing => (StatusCodes.Status404NotFound, missing.Message),
             DomainException domain => (StatusCodes.Status400BadRequest, domain.Message),
             _ => (0, string.Empty)
         };
