@@ -10,6 +10,7 @@ public sealed class MentorVerdictConfiguration : IEntityTypeConfiguration<Mentor
     {
         builder.ToTable("verdicts");
         builder.HasKey(verdict => verdict.Id);
+        builder.Property(verdict => verdict.Id).ValueGeneratedNever();
         builder.Property(verdict => verdict.Type).HasConversion<string>().HasMaxLength(20);
         builder.Property(verdict => verdict.Correction).HasMaxLength(4000);
         builder.Property(verdict => verdict.Remark).HasMaxLength(4000);

@@ -2,15 +2,22 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Scalar.AspNetCore;
 using Primer.Api.Errors;
 using Primer.Api.Startup;
+using Primer.Application.Activity;
 using Primer.Application.Auth;
 using Primer.Application.Cohorts;
 using Primer.Application.Common;
+using Primer.Application.Notes;
+using Primer.Application.Questions;
 using Primer.Infrastructure.Auth;
+using Primer.Infrastructure.Drafts;
 using Primer.Infrastructure.Persistence;
+using Primer.Application.Drafts;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("appsettings.Development.local.json", optional: true, reloadOnChange: true);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -43,6 +50,32 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CohortService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ICohortRepository, CohortRepository>();
+builder.Services.AddScoped<NoteService>();
+builder.Services.AddScoped<INoteRepository, NoteRepository>();
+builder.Services.AddScoped<QuestionService>();
+builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
+builder.Services.AddScoped<IActivityLog, ActivityLog>();
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy => policy.AllowAnyHeader().AllowAnyMethod().WithOrigins("http://localhost:5173"));
+});
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<IAiDraftSource>(services =>
+{
+    var config = services.GetRequiredService<IConfiguration>();
+    var http = services.GetRequiredService<IHttpClientFactory>().CreateClient("ai");
+    var provider = config["Ai:Provider"] ?? "Null";
+    return provider.Trim().ToLowerInvariant() switch
+    {
+        "groq" when !string.IsNullOrWhiteSpace(config["Ai:GroqApiKey"]) =>
+            new GroqDraftSource(http, config["Ai:GroqApiKey"]!, config["Ai:GroqModel"] ?? "llama-3.1-8b-instant"),
+        "gemini" when !string.IsNullOrWhiteSpace(config["Ai:GeminiApiKey"]) =>
+            new GeminiDraftSource(http, config["Ai:GeminiApiKey"]!, config["Ai:GeminiModel"] ?? "gemini-2.0-flash"),
+        "ollama" =>
+            new OllamaDraftSource(http, config["Ai:OllamaBaseUrl"] ?? "http://localhost:11434", config["Ai:OllamaModel"] ?? "llama3.2"),
+        _ => new NullDraftSource()
+    };
+});
 builder.Services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 builder.Services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
 builder.Services.AddSingleton<IClock, SystemClock>();
@@ -50,7 +83,9 @@ builder.Services.AddSingleton<IClock, SystemClock>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseCors();
 app.MapOpenApi();
+app.MapScalarApiReference();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

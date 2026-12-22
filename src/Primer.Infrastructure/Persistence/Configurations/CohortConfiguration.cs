@@ -10,6 +10,7 @@ public sealed class CohortConfiguration : IEntityTypeConfiguration<Cohort>
     {
         builder.ToTable("cohorts");
         builder.HasKey(cohort => cohort.Id);
+        builder.Property(cohort => cohort.Id).ValueGeneratedNever();
         builder.Property(cohort => cohort.Name).HasMaxLength(200).IsRequired();
         builder.Property(cohort => cohort.Description).HasMaxLength(2000);
         builder.Property(cohort => cohort.Status).HasConversion<string>().HasMaxLength(20);

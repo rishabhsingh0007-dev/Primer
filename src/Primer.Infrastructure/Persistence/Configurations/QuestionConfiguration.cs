@@ -10,6 +10,7 @@ public sealed class QuestionConfiguration : IEntityTypeConfiguration<Question>
     {
         builder.ToTable("questions");
         builder.HasKey(question => question.Id);
+        builder.Property(question => question.Id).ValueGeneratedNever();
         builder.Property(question => question.Text).IsRequired();
         builder.Property(question => question.NormalisedText).HasMaxLength(2000).IsRequired();
         builder.Property(question => question.Status).HasConversion<string>().HasMaxLength(30);
