@@ -1,0 +1,30 @@
+using Microsoft.AspNetCore.Diagnostics;
+using Primer.Application.Auth;
+using Primer.Domain.Common;
+using Primer.Domain.Users;
+
+namespace Primer.Api.Errors;
+
+public sealed class ApiExceptionHandler : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    {
+        var (status, message) = exception switch
+        {
+            DuplicateEmailException duplicate => (StatusCodes.Status409Conflict, duplicate.Message),
+            InvalidCredentialsException credentials => (StatusCodes.Status401Unauthorized, credentials.Message),
+            WeakPasswordException weak => (StatusCodes.Status400BadRequest, weak.Message),
+            InvalidRoleException role => (StatusCodes.Status400BadRequest, role.Message),
+            AdminRegistrationNotAllowedException admin => (StatusCodes.Status400BadRequest, admin.Message),
+            DomainException domain => (StatusCodes.Status400BadRequest, domain.Message),
+            _ => (0, string.Empty)
+        };
+
+        if (status == 0)
+            return false;
+
+        httpContext.Response.StatusCode = status;
+        await httpContext.Response.WriteAsJsonAsync(new { message }, cancellationToken);
+        return true;
+    }
+}
