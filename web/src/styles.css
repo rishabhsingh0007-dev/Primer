@@ -1,0 +1,22 @@
+:root {
+  font-family: Georgia, "Times New Roman", serif;
+  color: #1d2433;
+  background: #f4f1ea;
+}
+body { margin: 0; }
+main { max-width: 980px; margin: 0 auto; padding: 24px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1 { margin: 0; }
+section, form { background: white; padding: 16px; margin: 16px 0; border-radius: 12px; }
+label { display: block; margin: 8px 0; }
+input, textarea, select, button { font: inherit; padding: 8px; }
+textarea { width: 100%; min-height: 80px; }
+button { cursor: pointer; margin-right: 8px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 720px) {
+  .split { grid-template-columns: 1fr; }
+  header { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+.card { border: 1px solid #ddd; padding: 12px; border-radius: 8px; }
+.error { color: #9b1c1c; }
+.muted { color: #5c6570; }
