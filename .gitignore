@@ -19,3 +19,4 @@ api-run.log
 # Specs and notes stay on the machine. The repo holds code.
 *.md
 !README.md
+web/.vite/

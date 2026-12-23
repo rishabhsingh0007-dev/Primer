@@ -41,4 +41,4 @@ Primer does not replace ChatGPT. It does not search the public web for answers, 
 5. Open `http://localhost:5173`. Seeded admin: `admin@primer.local` / `Admin123!`.
 6. API document: `http://localhost:5164/openapi/v1.json`. Docs UI: `http://localhost:5164/scalar`.
 
-The default AI provider is Null, so a question still reaches the mentor if no model key is set. To use a free model, set `Ai:Provider` to `Groq` or `Gemini` in the local settings file and add the matching key.
+The default draft source is Notes. It writes a first draft from the cohort's published notes, so the mentor queue works without a paid key. To use a free model, set `Ai:Provider` to `Groq` or `Gemini` in the local settings file and add the matching key.
