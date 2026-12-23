@@ -46,13 +46,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
-builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<CohortService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICohortService, CohortService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<ICohortRepository, CohortRepository>();
-builder.Services.AddScoped<NoteService>();
+builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<INoteRepository, NoteRepository>();
-builder.Services.AddScoped<QuestionService>();
+builder.Services.AddScoped<IQuestionService, QuestionService>();
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
 builder.Services.AddScoped<IActivityLog, ActivityLog>();
 builder.Services.AddCors(options =>
@@ -64,7 +64,7 @@ builder.Services.AddSingleton<IAiDraftSource>(services =>
 {
     var config = services.GetRequiredService<IConfiguration>();
     var http = services.GetRequiredService<IHttpClientFactory>().CreateClient("ai");
-    var provider = config["Ai:Provider"] ?? "Null";
+    var provider = config["Ai:Provider"] ?? "Notes";
     return provider.Trim().ToLowerInvariant() switch
     {
         "groq" when !string.IsNullOrWhiteSpace(config["Ai:GroqApiKey"]) =>
@@ -73,7 +73,8 @@ builder.Services.AddSingleton<IAiDraftSource>(services =>
             new GeminiDraftSource(http, config["Ai:GeminiApiKey"]!, config["Ai:GeminiModel"] ?? "gemini-2.0-flash"),
         "ollama" =>
             new OllamaDraftSource(http, config["Ai:OllamaBaseUrl"] ?? "http://localhost:11434", config["Ai:OllamaModel"] ?? "llama3.2"),
-        _ => new NullDraftSource()
+        "null" => new NullDraftSource(),
+        _ => new NotesDraftSource()
     };
 });
 builder.Services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();

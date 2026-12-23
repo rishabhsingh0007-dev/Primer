@@ -9,9 +9,9 @@ namespace Primer.Api.Controllers;
 [Authorize]
 public sealed class QuestionsController : ControllerBase
 {
-    private readonly QuestionService _questions;
+    private readonly IQuestionService _questions;
 
-    public QuestionsController(QuestionService questions)
+    public QuestionsController(IQuestionService questions)
     {
         _questions = questions;
     }

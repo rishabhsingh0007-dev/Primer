@@ -9,9 +9,9 @@ namespace Primer.Api.Controllers;
 [Authorize]
 public sealed class NotesController : ControllerBase
 {
-    private readonly NoteService _notes;
+    private readonly INoteService _notes;
 
-    public NotesController(NoteService notes)
+    public NotesController(INoteService notes)
     {
         _notes = notes;
     }

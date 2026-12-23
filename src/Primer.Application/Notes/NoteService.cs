@@ -5,13 +5,13 @@ using Primer.Domain.Users;
 
 namespace Primer.Application.Notes;
 
-public sealed class NoteService
+public sealed class NoteService : INoteService
 {
     private readonly INoteRepository _notes;
-    private readonly CohortService _cohorts;
+    private readonly ICohortService _cohorts;
     private readonly IClock _clock;
 
-    public NoteService(INoteRepository notes, CohortService cohorts, IClock clock)
+    public NoteService(INoteRepository notes, ICohortService cohorts, IClock clock)
     {
         _notes = notes;
         _cohorts = cohorts;

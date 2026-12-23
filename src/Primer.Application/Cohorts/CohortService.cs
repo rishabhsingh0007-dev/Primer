@@ -5,7 +5,7 @@ using Primer.Domain.Users;
 
 namespace Primer.Application.Cohorts;
 
-public sealed class CohortService
+public sealed class CohortService : ICohortService
 {
     private readonly ICohortRepository _cohorts;
     private readonly IUserRepository _users;

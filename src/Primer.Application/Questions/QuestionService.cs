@@ -10,11 +10,11 @@ using Primer.Domain.Users;
 
 namespace Primer.Application.Questions;
 
-public sealed class QuestionService
+public sealed class QuestionService : IQuestionService
 {
     private readonly IQuestionRepository _questions;
     private readonly INoteRepository _notes;
-    private readonly CohortService _cohorts;
+    private readonly ICohortService _cohorts;
     private readonly IAiDraftSource _drafts;
     private readonly IActivityLog _activity;
     private readonly IClock _clock;
@@ -22,7 +22,7 @@ public sealed class QuestionService
     public QuestionService(
         IQuestionRepository questions,
         INoteRepository notes,
-        CohortService cohorts,
+        ICohortService cohorts,
         IAiDraftSource drafts,
         IActivityLog activity,
         IClock clock)
