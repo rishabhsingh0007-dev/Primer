@@ -37,14 +37,58 @@ public sealed class Cohort
         };
     }
 
+    public void Update(string name, string description, DateOnly startDate, DateOnly endDate)
+    {
+        if (Status == CohortStatus.Archived)
+            throw new CohortLifecycleException("An archived cohort cannot be updated.");
+
+        if (endDate < startDate)
+            throw new CohortLifecycleException("The cohort end date cannot be before the start date.");
+
+        Name = Guard.RequiredText(name, "Cohort name");
+        Description = description?.Trim() ?? string.Empty;
+        StartDate = startDate;
+        EndDate = endDate;
+    }
+
     public Membership AddMember(Guid userId, MembershipRole role, DateTimeOffset joinedAt)
     {
-        if (_members.Any(member => member.IsActive && member.UserId == userId))
+        var existing = _members.FirstOrDefault(member => member.UserId == userId);
+        if (existing is not null && existing.IsActive)
             throw new DuplicateMembershipException();
+
+        if (existing is not null)
+        {
+            existing.Rejoin(role, joinedAt);
+            return existing;
+        }
 
         var membership = Membership.Create(Id, userId, role, joinedAt);
         _members.Add(membership);
         return membership;
+    }
+
+    public void RemoveMember(Guid userId)
+    {
+        var membership = _members.FirstOrDefault(member => member.IsActive && member.UserId == userId)
+            ?? throw new CohortLifecycleException("That user is not an active member of this cohort.");
+
+        membership.Remove();
+    }
+
+    public bool HasActiveMember(Guid userId)
+    {
+        return _members.Any(member => member.IsActive && member.UserId == userId);
+    }
+
+    public bool HasActiveMentor(Guid userId)
+    {
+        return _members.Any(member => member.IsActive && member.UserId == userId && member.Role == MembershipRole.Mentor);
+    }
+
+    public bool HasActiveMentee(Guid userId)
+    {
+        return _members.Any(member => member.IsActive && member.UserId == userId && member.Role == MembershipRole.Mentee);
     }
 
     public void Open()

@@ -35,4 +35,11 @@ public sealed class Membership
     {
         IsActive = false;
     }
+
+    public void Rejoin(MembershipRole role, DateTimeOffset joinedAt)
+    {
+        Role = role;
+        IsActive = true;
+        JoinedAt = joinedAt;
+    }
 }
