@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +44,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = jwt.Audience,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key))
         };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
+                var idValue = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!Guid.TryParse(idValue, out var userId))
+                {
+                    context.Fail("This account is not valid.");
+                    return;
+                }
+
+                var user = await users.FindByIdAsync(userId, context.HttpContext.RequestAborted);
+                if (user is null || user.IsDisabled)
+                    context.Fail("This account is disabled.");
+            }
+        };
     });
 builder.Services.AddAuthorization();
 
@@ -59,7 +77,7 @@ builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy.AllowAnyHeader().AllowAnyMethod().WithOrigins("http://localhost:5173"));
 });
-builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("ai", client => client.Timeout = TimeSpan.FromMinutes(2));
 builder.Services.AddSingleton<IAiDraftSource>(services =>
 {
     var config = services.GetRequiredService<IConfiguration>();

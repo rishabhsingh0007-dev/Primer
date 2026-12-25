@@ -30,6 +30,15 @@ public sealed class Note
         };
     }
 
+    public void Revise(string title, string body)
+    {
+        if (Status == NoteStatus.Archived)
+            throw new NoteLifecycleException("An archived note cannot be edited.");
+
+        Title = Guard.RequiredText(title, "Note title");
+        Body = Guard.RequiredText(body, "Note body");
+    }
+
     public void Publish()
     {
         if (Status == NoteStatus.Archived)

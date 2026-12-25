@@ -1,3 +1,4 @@
+using Primer.Domain.Notes;
 using Primer.Domain.Questions;
 
 namespace Primer.Domain.Tests;
@@ -97,6 +98,30 @@ public class QuestionRulesTests
         var act = () => question.Revise("What should I check after a 404?");
 
         Assert.Throws<QuestionAlreadyJudgedException>(act);
+    }
+
+    [Fact]
+    public void A_published_note_can_be_edited()
+    {
+        var note = Note.Create(Guid.NewGuid(), Guid.NewGuid(), "HTTP", "404 means not found.", Now);
+        note.Publish();
+
+        note.Revise("HTTP status codes", "404 means the resource was not found.");
+
+        Assert.Equal("HTTP status codes", note.Title);
+        Assert.True(note.IsInAiPack());
+    }
+
+    [Fact]
+    public void An_archived_note_cannot_be_edited()
+    {
+        var note = Note.Create(Guid.NewGuid(), Guid.NewGuid(), "HTTP", "404 means not found.", Now);
+        note.Publish();
+        note.Archive();
+
+        var act = () => note.Revise("HTTP", "Changed.");
+
+        Assert.Throws<NoteLifecycleException>(act);
     }
 
     [Fact]

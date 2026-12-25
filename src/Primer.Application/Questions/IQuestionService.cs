@@ -11,4 +11,5 @@ public interface IQuestionService
     Task<QuestionView> GenerateDraftAsync(Guid actorId, UserRole actorRole, Guid questionId, CancellationToken cancellationToken);
     Task<QuestionView> VerdictAsync(Guid actorId, UserRole actorRole, Guid questionId, string type, string? correction, string? remark, string? shortAnswer, CancellationToken cancellationToken);
     Task<int> AiWrongCountAsync(Guid actorId, UserRole actorRole, Guid cohortId, CancellationToken cancellationToken);
+    Task<CohortReport> ReportAsync(Guid actorId, UserRole actorRole, Guid cohortId, CancellationToken cancellationToken);
 }

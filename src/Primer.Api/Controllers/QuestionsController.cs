@@ -73,6 +73,12 @@ public sealed class QuestionsController : ControllerBase
         var count = await _questions.AiWrongCountAsync(CurrentUser.Id(User), CurrentUser.Role(User), cohortId, cancellationToken);
         return Ok(new { cohortId, aiWrongCount = count });
     }
+
+    [HttpGet("api/reports/cohort")]
+    public async Task<ActionResult<CohortReport>> CohortReport([FromQuery] Guid cohortId, CancellationToken cancellationToken)
+    {
+        return Ok(await _questions.ReportAsync(CurrentUser.Id(User), CurrentUser.Role(User), cohortId, cancellationToken));
+    }
 }
 
 public sealed record QuestionRequest(string Text);

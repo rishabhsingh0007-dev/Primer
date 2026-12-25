@@ -16,6 +16,16 @@ public class CohortRulesTests
     }
 
     [Fact]
+    public void A_disabled_account_stays_disabled()
+    {
+        var user = User.Register("Neha", "neha@test.com", "hash", UserRole.Mentee, Now);
+
+        user.Disable();
+
+        Assert.True(user.IsDisabled);
+    }
+
+    [Fact]
     public void Email_comparison_ignores_case()
     {
         Assert.Equal(User.NormaliseEmail("Neha@test.com"), User.NormaliseEmail("neha@test.com"));

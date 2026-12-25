@@ -30,6 +30,18 @@ public sealed class NoteService : INoteService
         return NoteView.From(note);
     }
 
+    public async Task<NoteView> UpdateAsync(Guid actorId, UserRole actorRole, Guid noteId, string title, string body, CancellationToken cancellationToken)
+    {
+        var note = await RequireNote(noteId, cancellationToken);
+        var cohort = await _cohorts.RequireVisibleCohort(actorId, actorRole, note.CohortId, cancellationToken);
+        if (actorRole != UserRole.Admin && !cohort.HasActiveMentor(actorId))
+            throw new ForbiddenException("Only an assigned mentor can edit a note.");
+
+        note.Revise(title, body);
+        await _notes.SaveAsync(cancellationToken);
+        return NoteView.From(note);
+    }
+
     public async Task PublishAsync(Guid actorId, UserRole actorRole, Guid noteId, CancellationToken cancellationToken)
     {
         var note = await RequireNote(noteId, cancellationToken);

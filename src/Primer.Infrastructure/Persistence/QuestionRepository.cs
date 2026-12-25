@@ -57,9 +57,25 @@ public sealed class QuestionRepository : IQuestionRepository
 
     public Task<int> CountWrongAsync(Guid cohortId, CancellationToken cancellationToken)
     {
+        return CountByStatusAsync(cohortId, QuestionStatus.Wrong, cancellationToken);
+    }
+
+    public Task<int> CountByStatusAsync(Guid cohortId, QuestionStatus status, CancellationToken cancellationToken)
+    {
         return _db.Questions.CountAsync(
-            question => question.CohortId == cohortId && question.Status == QuestionStatus.Wrong,
+            question => question.CohortId == cohortId && question.Status == status,
             cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MentorVerdictCount>> CountVerdictsByMentorAsync(Guid cohortId, CancellationToken cancellationToken)
+    {
+        return await (
+            from verdict in _db.Verdicts
+            join question in _db.Questions on verdict.QuestionId equals question.Id
+            where question.CohortId == cohortId
+            group verdict by verdict.MentorId into workload
+            select new MentorVerdictCount(workload.Key, workload.Count()))
+            .ToListAsync(cancellationToken);
     }
 
     private IQueryable<Question> Query()

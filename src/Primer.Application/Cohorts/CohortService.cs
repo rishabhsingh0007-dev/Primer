@@ -1,3 +1,4 @@
+using Primer.Application.Activity;
 using Primer.Application.Auth;
 using Primer.Application.Common;
 using Primer.Domain.Cohorts;
@@ -9,12 +10,14 @@ public sealed class CohortService : ICohortService
 {
     private readonly ICohortRepository _cohorts;
     private readonly IUserRepository _users;
+    private readonly IActivityLog _activity;
     private readonly IClock _clock;
 
-    public CohortService(ICohortRepository cohorts, IUserRepository users, IClock clock)
+    public CohortService(ICohortRepository cohorts, IUserRepository users, IActivityLog activity, IClock clock)
     {
         _cohorts = cohorts;
         _users = users;
+        _activity = activity;
         _clock = clock;
     }
 
@@ -51,6 +54,7 @@ public sealed class CohortService : ICohortService
 
         cohort.AddMember(userId, role, _clock.UtcNow);
         await _cohorts.SaveAsync(cancellationToken);
+        await _activity.AuditAsync(userId, "MemberAdded", cohortId.ToString(), cancellationToken);
     }
 
     public async Task RemoveMemberAsync(UserRole actorRole, Guid cohortId, Guid userId, CancellationToken cancellationToken)
@@ -59,6 +63,7 @@ public sealed class CohortService : ICohortService
         var cohort = await RequireCohort(cohortId, cancellationToken);
         cohort.RemoveMember(userId);
         await _cohorts.SaveAsync(cancellationToken);
+        await _activity.AuditAsync(userId, "MemberRemoved", cohortId.ToString(), cancellationToken);
     }
 
     public async Task OpenAsync(UserRole actorRole, Guid cohortId, CancellationToken cancellationToken)
@@ -75,6 +80,9 @@ public sealed class CohortService : ICohortService
         var cohort = await RequireCohort(cohortId, cancellationToken);
         cohort.Close();
         await _cohorts.SaveAsync(cancellationToken);
+        await _activity.AuditAsync(cohortId, "CohortClosed", cohortId.ToString(), cancellationToken);
+        foreach (var member in cohort.Members.Where(item => item.IsActive))
+            await _activity.NotifyAsync(member.UserId, "CohortClosed", "This cohort is closed. Old threads stay readable.", cancellationToken);
     }
 
     public async Task ArchiveAsync(UserRole actorRole, Guid cohortId, CancellationToken cancellationToken)

@@ -29,6 +29,12 @@ public sealed class NotesController : ControllerBase
         return Ok(await _notes.ListAsync(CurrentUser.Id(User), CurrentUser.Role(User), cohortId, cancellationToken));
     }
 
+    [HttpPut("api/notes/{noteId:guid}")]
+    public async Task<ActionResult<NoteView>> Update(Guid noteId, NoteRequest request, CancellationToken cancellationToken)
+    {
+        return Ok(await _notes.UpdateAsync(CurrentUser.Id(User), CurrentUser.Role(User), noteId, request.Title, request.Body, cancellationToken));
+    }
+
     [HttpPatch("api/notes/{noteId:guid}/publish")]
     public async Task<IActionResult> Publish(Guid noteId, CancellationToken cancellationToken)
     {

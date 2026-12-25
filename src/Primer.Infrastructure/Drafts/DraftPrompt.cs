@@ -17,8 +17,10 @@ internal static class DraftPrompt
         }
 
         return
-            "You draft an answer for a mentee. Use only the cohort notes below. " +
-            "If the question goes beyond the notes, say what the notes cover and what they do not. " +
+            "You draft a short answer for a mentee. Use only the cohort notes below. " +
+            "Answer the question directly in plain sentences. Do not paste the notes back. " +
+            "If the question goes one step past the notes, say what the notes cover and what they do not. " +
+            "If the topic is outside the notes, say that clearly. " +
             "This draft is not the official answer. A mentor will agree, correct it, or mark it out of scope.\n\n" +
             "Notes:\n" + notes + "\nQuestion:\n" + request.Question;
     }

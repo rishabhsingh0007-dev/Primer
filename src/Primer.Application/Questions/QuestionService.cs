@@ -1,4 +1,5 @@
 using Primer.Application.Activity;
+using Primer.Application.Auth;
 using Primer.Application.Cohorts;
 using Primer.Application.Common;
 using Primer.Application.Drafts;
@@ -17,6 +18,7 @@ public sealed class QuestionService : IQuestionService
     private readonly ICohortService _cohorts;
     private readonly IAiDraftSource _drafts;
     private readonly IActivityLog _activity;
+    private readonly IUserRepository _users;
     private readonly IClock _clock;
 
     public QuestionService(
@@ -25,6 +27,7 @@ public sealed class QuestionService : IQuestionService
         ICohortService cohorts,
         IAiDraftSource drafts,
         IActivityLog activity,
+        IUserRepository users,
         IClock clock)
     {
         _questions = questions;
@@ -32,6 +35,7 @@ public sealed class QuestionService : IQuestionService
         _cohorts = cohorts;
         _drafts = drafts;
         _activity = activity;
+        _users = users;
         _clock = clock;
     }
 
@@ -68,6 +72,7 @@ public sealed class QuestionService : IQuestionService
             throw new DuplicateQuestionException();
 
         question.Revise(text);
+        await TryDraftAsync(question, cancellationToken);
         await _questions.SaveAsync(cancellationToken);
         return QuestionView.From(question, includeDraft: false);
     }
@@ -77,6 +82,9 @@ public sealed class QuestionService : IQuestionService
         await _cohorts.RequireVisibleCohort(actorId, actorRole, cohortId, cancellationToken);
         var parsed = ParseStatus(status);
         var questions = await _questions.ListAsync(cohortId, parsed, cancellationToken);
+        if (actorRole == UserRole.Mentee)
+            questions = questions.Where(question => question.MenteeId == actorId).ToList();
+
         var includeDraft = actorRole is UserRole.Mentor or UserRole.Admin;
         return questions.Select(question => QuestionView.From(question, includeDraft || question.Verdict is not null)).ToList();
     }
@@ -85,6 +93,9 @@ public sealed class QuestionService : IQuestionService
     {
         var question = await RequireQuestion(questionId, cancellationToken);
         await _cohorts.RequireVisibleCohort(actorId, actorRole, question.CohortId, cancellationToken);
+        if (actorRole == UserRole.Mentee && question.MenteeId != actorId)
+            throw new ForbiddenException("You can open only your own questions.");
+
         var includeDraft = actorRole is UserRole.Mentor or UserRole.Admin || question.Verdict is not null;
         return QuestionView.From(question, includeDraft);
     }
@@ -126,7 +137,10 @@ public sealed class QuestionService : IQuestionService
 
         await _questions.SaveAsync(cancellationToken);
         await _activity.AuditAsync(actorId, "VerdictPosted", question.Id.ToString(), cancellationToken);
-        await _activity.NotifyAsync(question.MenteeId, "VerdictPosted", "Your mentor posted a verdict.", cancellationToken);
+        var notice = type.Trim().Equals("OUT_OF_SCOPE", StringComparison.OrdinalIgnoreCase)
+            ? "Your mentor marked the question out of scope."
+            : "Your mentor posted a verdict.";
+        await _activity.NotifyAsync(question.MenteeId, "VerdictPosted", notice, cancellationToken);
         return QuestionView.From(question, includeDraft: true);
     }
 
@@ -138,15 +152,46 @@ public sealed class QuestionService : IQuestionService
         return await _questions.CountWrongAsync(cohortId, cancellationToken);
     }
 
+    public async Task<CohortReport> ReportAsync(Guid actorId, UserRole actorRole, Guid cohortId, CancellationToken cancellationToken)
+    {
+        var cohort = await _cohorts.RequireVisibleCohort(actorId, actorRole, cohortId, cancellationToken);
+        if (actorRole != UserRole.Admin && !cohort.HasActiveMentor(actorId))
+            throw new ForbiddenException("Only an admin or an assigned mentor can read this report.");
+
+        var workload = new List<MentorWorkload>();
+        foreach (var row in await _questions.CountVerdictsByMentorAsync(cohortId, cancellationToken))
+        {
+            var mentor = await _users.FindByIdAsync(row.MentorId, cancellationToken);
+            workload.Add(new MentorWorkload(row.MentorId, mentor?.Name ?? "Mentor", row.VerdictCount));
+        }
+
+        return new CohortReport(
+            cohortId,
+            await _questions.CountByStatusAsync(cohortId, QuestionStatus.NeedsVerdict, cancellationToken),
+            await _questions.CountByStatusAsync(cohortId, QuestionStatus.Wrong, cancellationToken),
+            await _questions.CountByStatusAsync(cohortId, QuestionStatus.OutOfScope, cancellationToken),
+            workload);
+    }
+
     private async Task TryDraftAsync(Question question, CancellationToken cancellationToken)
     {
         var notes = await _notes.ListForCohortAsync(question.CohortId, cancellationToken);
         var published = notes.Where(note => note.IsInAiPack()).Select(note => note.Title + ": " + note.Body).ToList();
-        var result = await _drafts.DraftAsync(new DraftRequest(question.Text, published), cancellationToken);
+        DraftResult result;
+        try
+        {
+            result = await _drafts.DraftAsync(new DraftRequest(question.Text, published), cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            result = new DraftResult(false, null, "unavailable");
+        }
+
         if (result.Succeeded && !string.IsNullOrWhiteSpace(result.Body))
         {
             question.RecordDraft(result.Body, result.Model, _clock.UtcNow);
             await _activity.AuditAsync(question.MenteeId, "DraftGenerated", question.Id.ToString(), cancellationToken);
+            await _activity.NotifyAsync(question.MenteeId, "DraftReady", "A draft is ready. It is not the official answer until the mentor decides.", cancellationToken);
         }
         else if (question.Status == QuestionStatus.WaitingForDraft)
             question.ContinueWithoutDraft();
@@ -181,6 +226,15 @@ public sealed class DuplicateQuestionException : Exception
     {
     }
 }
+
+public sealed record CohortReport(
+    Guid CohortId,
+    int NeedsVerdictCount,
+    int AiWrongCount,
+    int OutOfScopeCount,
+    IReadOnlyList<MentorWorkload> MentorWorkload);
+
+public sealed record MentorWorkload(Guid MentorId, string Name, int VerdictCount);
 
 public sealed record QuestionView(
     Guid Id,

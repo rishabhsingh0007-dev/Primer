@@ -28,14 +28,21 @@ public sealed class GroqDraftSource : IAiDraftSource
             messages = new[] { new { role = "user", content = DraftPrompt.Build(request) } }
         });
 
-        using var response = await _http.SendAsync(message, cancellationToken);
-        if (!response.IsSuccessStatusCode)
-            return new DraftResult(false, null, _model);
+        try
+        {
+            using var response = await _http.SendAsync(message, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                return new DraftResult(false, null, _model);
 
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        var body = document.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
-        return string.IsNullOrWhiteSpace(body)
-            ? new DraftResult(false, null, _model)
-            : new DraftResult(true, body, _model);
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            var body = document.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString();
+            return string.IsNullOrWhiteSpace(body)
+                ? new DraftResult(false, null, _model)
+                : new DraftResult(true, body.Trim(), _model);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new DraftResult(false, null, _model);
+        }
     }
 }

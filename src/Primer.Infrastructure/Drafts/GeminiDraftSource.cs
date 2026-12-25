@@ -20,24 +20,31 @@ public sealed class GeminiDraftSource : IAiDraftSource
     public async Task<DraftResult> DraftAsync(DraftRequest request, CancellationToken cancellationToken)
     {
         var url = $"https://generativelanguage.googleapis.com/v1beta/models/{_model}:generateContent?key={_apiKey}";
-        using var response = await _http.PostAsJsonAsync(url, new
+        try
         {
-            contents = new[] { new { parts = new[] { new { text = DraftPrompt.Build(request) } } } }
-        }, cancellationToken);
+            using var response = await _http.PostAsJsonAsync(url, new
+            {
+                contents = new[] { new { parts = new[] { new { text = DraftPrompt.Build(request) } } } }
+            }, cancellationToken);
 
-        if (!response.IsSuccessStatusCode)
+            if (!response.IsSuccessStatusCode)
+                return new DraftResult(false, null, _model);
+
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            var body = document.RootElement
+                .GetProperty("candidates")[0]
+                .GetProperty("content")
+                .GetProperty("parts")[0]
+                .GetProperty("text")
+                .GetString();
+
+            return string.IsNullOrWhiteSpace(body)
+                ? new DraftResult(false, null, _model)
+                : new DraftResult(true, body.Trim(), _model);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
             return new DraftResult(false, null, _model);
-
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        var body = document.RootElement
-            .GetProperty("candidates")[0]
-            .GetProperty("content")
-            .GetProperty("parts")[0]
-            .GetProperty("text")
-            .GetString();
-
-        return string.IsNullOrWhiteSpace(body)
-            ? new DraftResult(false, null, _model)
-            : new DraftResult(true, body, _model);
+        }
     }
 }

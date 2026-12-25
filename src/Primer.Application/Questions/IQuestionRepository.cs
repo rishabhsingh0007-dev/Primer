@@ -10,4 +10,8 @@ public interface IQuestionRepository
     Task AddAsync(Question question, CancellationToken cancellationToken);
     Task SaveAsync(CancellationToken cancellationToken);
     Task<int> CountWrongAsync(Guid cohortId, CancellationToken cancellationToken);
+    Task<int> CountByStatusAsync(Guid cohortId, QuestionStatus status, CancellationToken cancellationToken);
+    Task<IReadOnlyList<MentorVerdictCount>> CountVerdictsByMentorAsync(Guid cohortId, CancellationToken cancellationToken);
 }
+
+public sealed record MentorVerdictCount(Guid MentorId, int VerdictCount);

@@ -19,20 +19,27 @@ public sealed class OllamaDraftSource : IAiDraftSource
 
     public async Task<DraftResult> DraftAsync(DraftRequest request, CancellationToken cancellationToken)
     {
-        using var response = await _http.PostAsJsonAsync($"{_baseUrl}/api/generate", new
+        try
         {
-            model = _model,
-            prompt = DraftPrompt.Build(request),
-            stream = false
-        }, cancellationToken);
+            using var response = await _http.PostAsJsonAsync($"{_baseUrl}/api/generate", new
+            {
+                model = _model,
+                prompt = DraftPrompt.Build(request),
+                stream = false
+            }, cancellationToken);
 
-        if (!response.IsSuccessStatusCode)
+            if (!response.IsSuccessStatusCode)
+                return new DraftResult(false, null, _model);
+
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            var body = document.RootElement.GetProperty("response").GetString();
+            return string.IsNullOrWhiteSpace(body)
+                ? new DraftResult(false, null, _model)
+                : new DraftResult(true, body.Trim(), _model);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
             return new DraftResult(false, null, _model);
-
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        var body = document.RootElement.GetProperty("response").GetString();
-        return string.IsNullOrWhiteSpace(body)
-            ? new DraftResult(false, null, _model)
-            : new DraftResult(true, body, _model);
+        }
     }
 }
