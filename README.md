@@ -31,3 +31,26 @@ If the AI call fails, the question still waits for the mentor. The mentor can st
 ## What this is not
 
 Primer does not replace ChatGPT. It does not search the public web for answers, and it is not a job board or a helpdesk. The official answer is the mentor's verdict, not the raw model output.
+
+## Run locally
+
+1. Create a Postgres database named `primer`.
+2. Copy `src/Primer.Api/appsettings.json` to `src/Primer.Api/appsettings.Development.local.json` and put your Postgres password in the connection string. That local file is not committed.
+3. Start the API from the repo root: `dotnet run --project src/Primer.Api/Primer.Api.csproj --urls http://localhost:5164`
+4. Start the web app: `cd web` then `node .\node_modules\vite\bin\vite.js --host localhost --port 5173`
+5. Open `http://localhost:5173`. Seeded admin: `admin@primer.local` / `Admin123!`. Demo mentor: `mentor@primer.local` / `Demo1234!`. Demo mentee: `mentee@primer.local` / `Demo1234!`.
+6. API document: `http://localhost:5164/openapi/v1.json`. Docs UI: `http://localhost:5164/scalar`.
+
+The default draft source is Notes. It writes a first draft from the cohort's published notes, so the mentor queue works without any model.
+
+To use a free local model, install Ollama, pull `llama3.2`, and in `appsettings.Development.local.json` set:
+
+```json
+"Ai": {
+  "Provider": "Ollama",
+  "OllamaBaseUrl": "http://localhost:11434",
+  "OllamaModel": "llama3.2"
+}
+```
+
+That path needs no API key, no account, and no paid service. If Ollama is not running, the question still waits for the mentor.
