@@ -5,9 +5,11 @@ import { statusClass, useCohorts } from "../hooks.js";
 export default function MenteeDesk({ setError }) {
   const { cohorts, cohortId, setCohortId } = useCohorts(setError);
   const [text, setText] = useState("");
+  const [editText, setEditText] = useState("");
   const [questions, setQuestions] = useState([]);
   const [notes, setNotes] = useState([]);
   const [editing, setEditing] = useState(null);
+  const [asking, setAsking] = useState(false);
 
   async function load(id) {
     if (!id) return;
@@ -41,16 +43,20 @@ export default function MenteeDesk({ setError }) {
         </section>
         <form className="panel" onSubmit={async (event) => {
           event.preventDefault();
+          if (asking || !text.trim()) return;
+          setAsking(true);
+          setError("");
           try {
             await api(`/api/cohorts/${cohortId}/questions`, { method: "POST", body: JSON.stringify({ text }) });
             setText("");
             await load(cohortId);
           } catch (err) { setError(err.message); }
+          finally { setAsking(false); }
         }}>
           <h3>Ask a question</h3>
           <p className="muted">Ask in your own words. A copied line from the notes is less useful than a real doubt.</p>
           <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="What should I check first if I get a 404?" />
-          <button className="primary" type="submit">Ask</button>
+          <button className="primary" type="submit" disabled={asking}>{asking ? "Asking..." : "Ask"}</button>
         </form>
       </div>
       <section className="panel">
@@ -68,19 +74,19 @@ export default function MenteeDesk({ setError }) {
                   <form onSubmit={async (event) => {
                     event.preventDefault();
                     try {
-                      await api(`/api/questions/${item.id}`, { method: "PUT", body: JSON.stringify({ text }) });
+                      await api(`/api/questions/${item.id}`, { method: "PUT", body: JSON.stringify({ text: editText }) });
                       setEditing(null);
-                      setText("");
+                      setEditText("");
                       await load(cohortId);
                     } catch (err) { setError(err.message); }
                   }}>
-                    <textarea value={text} onChange={(e) => setText(e.target.value)} />
+                    <textarea value={editText} onChange={(e) => setEditText(e.target.value)} />
                     <button className="primary" type="submit">Save edit</button>
                   </form>
                 ) : (
                   <>
                     <p className="muted">Waiting for the mentor. The draft stays hidden until the verdict.</p>
-                    <button className="secondary" onClick={() => { setEditing(item.id); setText(item.text); }}>Edit question</button>
+                    <button className="secondary" onClick={() => { setEditing(item.id); setEditText(item.text); }}>Edit question</button>
                   </>
                 )
               )}

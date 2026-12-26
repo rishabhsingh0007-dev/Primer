@@ -8,6 +8,7 @@ export default function AdminDesk({ setError }) {
   const [member, setMember] = useState({ cohortId: "", email: "", membershipRole: "MENTEE" });
   const [report, setReport] = useState(null);
   const [audit, setAudit] = useState([]);
+  const [disableEmail, setDisableEmail] = useState("");
 
   async function createCohort(event) {
     event.preventDefault();
@@ -57,7 +58,7 @@ export default function AdminDesk({ setError }) {
         <label>Cohort
           <select value={member.cohortId} onChange={(e) => setMember({ ...member, cohortId: e.target.value })}>
             <option value="">Choose a cohort</option>
-            {cohorts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {cohorts.filter((item) => item.status !== "ARCHIVED").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
         <label>Email<input value={member.email} onChange={(e) => setMember({ ...member, email: e.target.value })} /></label>
@@ -69,13 +70,28 @@ export default function AdminDesk({ setError }) {
         </label>
         <button className="primary" type="submit">Add to cohort</button>
       </form>
+      <form className="panel" onSubmit={async (event) => {
+        event.preventDefault();
+        try {
+          const user = await api(`/api/users?email=${encodeURIComponent(disableEmail)}`);
+          await api(`/api/users/${user.userId}/disable`, { method: "PATCH" });
+          setDisableEmail("");
+        } catch (err) { setError(err.message); }
+      }}>
+        <h3>Disable a user</h3>
+        <label>Email<input value={disableEmail} onChange={(e) => setDisableEmail(e.target.value)} /></label>
+        <button className="secondary" type="submit">Disable account</button>
+      </form>
       <section className="panel span-2">
         <div className="panel-head">
           <h3>Cohorts</h3>
-          {report && <p className="muted">AI marked wrong: {report.aiWrongCount}</p>}
+          {report && <p className="muted">Needs verdict: {report.needsVerdictCount}. AI marked wrong: {report.aiWrongCount}. Out of scope: {report.outOfScopeCount}.</p>}
+          {report?.mentorWorkload?.length > 0 && (
+            <p className="muted">Mentor verdicts: {report.mentorWorkload.map((item) => `${item.name} ${item.verdictCount}`).join(", ")}</p>
+          )}
         </div>
         <div className="stack">
-          {cohorts.map((item) => {
+          {cohorts.filter((item) => item.status !== "ARCHIVED").map((item) => {
             const next = statusAction(item.status);
             return (
               <article key={item.id} className="cohort-row">
@@ -89,7 +105,7 @@ export default function AdminDesk({ setError }) {
                 ) : (
                   <span />
                 )}
-                <button className="secondary" onClick={async () => { try { setReport(await api(`/api/reports/ai-wrong?cohortId=${item.id}`)); } catch (err) { setError(err.message); } }}>AI-wrong count</button>
+                <button className="secondary" onClick={async () => { try { setReport(await api(`/api/reports/cohort?cohortId=${item.id}`)); } catch (err) { setError(err.message); } }}>Cohort report</button>
               </article>
             );
           })}

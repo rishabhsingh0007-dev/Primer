@@ -9,6 +9,9 @@ export default function MentorDesk({ setError }) {
   const [note, setNote] = useState({ title: "", body: "" });
   const [selected, setSelected] = useState(null);
   const [correction, setCorrection] = useState("");
+  const [shortAnswer, setShortAnswer] = useState("");
+  const [editingNote, setEditingNote] = useState(null);
+  const [savingVerdict, setSavingVerdict] = useState(false);
 
   async function load(id) {
     if (!id) return;
@@ -19,17 +22,22 @@ export default function MentorDesk({ setError }) {
   useEffect(() => { load(cohortId).catch((err) => setError(err.message)); }, [cohortId]);
 
   async function verdict(type) {
+    if (!selected || savingVerdict) return;
+    setSavingVerdict(true);
+    setError("");
     try {
       const body = type === "WRONG"
         ? { type, correction }
         : type === "OUT_OF_SCOPE"
-          ? { type, remark: correction }
+          ? { type, remark: correction, shortAnswer }
           : { type };
       await api(`/api/questions/${selected.id}/verdict`, { method: "POST", body: JSON.stringify(body) });
       setSelected(null);
       setCorrection("");
+      setShortAnswer("");
       await load(cohortId);
     } catch (err) { setError(err.message); }
+    finally { setSavingVerdict(false); }
   }
 
   return (
@@ -66,10 +74,30 @@ export default function MentorDesk({ setError }) {
                   <strong>{item.title}</strong>
                   <span className={statusClass(item.status)}>{item.status}</span>
                 </div>
-                <p>{item.body}</p>
-                {item.status === "PUBLISHED" && (
-                  <button className="secondary" onClick={async () => { try { await api(`/api/notes/${item.id}/archive`, { method: "PATCH" }); await load(cohortId); } catch (err) { setError(err.message); } }}>Archive</button>
+                {editingNote?.id === item.id ? (
+                  <form onSubmit={async (event) => {
+                    event.preventDefault();
+                    try {
+                      await api(`/api/notes/${item.id}`, { method: "PUT", body: JSON.stringify({ title: editingNote.title, body: editingNote.body }) });
+                      setEditingNote(null);
+                      await load(cohortId);
+                    } catch (err) { setError(err.message); }
+                  }}>
+                    <label>Title<input value={editingNote.title} onChange={(e) => setEditingNote({ ...editingNote, title: e.target.value })} /></label>
+                    <label>Body<textarea value={editingNote.body} onChange={(e) => setEditingNote({ ...editingNote, body: e.target.value })} /></label>
+                    <button className="primary" type="submit">Save note</button>
+                  </form>
+                ) : (
+                  <p>{item.body}</p>
                 )}
+                <div className="row-actions">
+                  {item.status !== "ARCHIVED" && editingNote?.id !== item.id && (
+                    <button className="secondary" onClick={() => setEditingNote({ id: item.id, title: item.title, body: item.body })}>Edit note</button>
+                  )}
+                  {item.status === "PUBLISHED" && (
+                    <button className="secondary" onClick={async () => { try { await api(`/api/notes/${item.id}/archive`, { method: "PATCH" }); await load(cohortId); } catch (err) { setError(err.message); } }}>Archive</button>
+                  )}
+                </div>
               </article>
             ))}
           </div>
@@ -101,10 +129,11 @@ export default function MentorDesk({ setError }) {
               <button className="secondary" onClick={async () => { try { setSelected(await api(`/api/questions/${selected.id}/draft/generate`, { method: "POST" })); } catch (err) { setError(err.message); } }}>Retry draft</button>
             )}
             <label>Correction or remark<textarea value={correction} onChange={(e) => setCorrection(e.target.value)} /></label>
+            <label>Short answer, if out of scope<textarea value={shortAnswer} onChange={(e) => setShortAnswer(e.target.value)} placeholder="Optional hint. The mentor is not blocked if this stays empty." /></label>
             <div className="row-actions">
-              <button className="primary" onClick={() => verdict("AGREE")}>Agree</button>
-              <button className="danger" onClick={() => verdict("WRONG")}>Wrong</button>
-              <button className="secondary" onClick={() => verdict("OUT_OF_SCOPE")}>Out of scope</button>
+              <button className="primary" disabled={savingVerdict} onClick={() => verdict("AGREE")}>Agree</button>
+              <button className="danger" disabled={savingVerdict} onClick={() => verdict("WRONG")}>Wrong</button>
+              <button className="secondary" disabled={savingVerdict} onClick={() => verdict("OUT_OF_SCOPE")}>Out of scope</button>
             </div>
           </div>
         )}
