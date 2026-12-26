@@ -10,9 +10,9 @@ namespace Primer.Api.Controllers;
 [Route("api/cohorts")]
 public sealed class CohortsController : ControllerBase
 {
-    private readonly CohortService _cohorts;
+    private readonly ICohortService _cohorts;
 
-    public CohortsController(CohortService cohorts)
+    public CohortsController(ICohortService cohorts)
     {
         _cohorts = cohorts;
     }

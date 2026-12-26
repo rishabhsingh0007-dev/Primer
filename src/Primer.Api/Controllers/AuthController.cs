@@ -9,9 +9,9 @@ namespace Primer.Api.Controllers;
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
 {
-    private readonly AuthService _auth;
+    private readonly IAuthService _auth;
 
-    public AuthController(AuthService auth)
+    public AuthController(IAuthService auth)
     {
         _auth = auth;
     }

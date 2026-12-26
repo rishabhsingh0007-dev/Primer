@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Primer.Domain.Audit;
 using Primer.Domain.Cohorts;
 using Primer.Domain.Notes;
+using Primer.Domain.Notifications;
 using Primer.Domain.Questions;
 using Primer.Domain.Users;
 
@@ -19,6 +21,8 @@ public sealed class PrimerDbContext : DbContext
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<AiDraft> AiDrafts => Set<AiDraft>();
     public DbSet<MentorVerdict> Verdicts => Set<MentorVerdict>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

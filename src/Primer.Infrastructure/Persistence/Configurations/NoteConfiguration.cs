@@ -10,6 +10,7 @@ public sealed class NoteConfiguration : IEntityTypeConfiguration<Note>
     {
         builder.ToTable("notes");
         builder.HasKey(note => note.Id);
+        builder.Property(note => note.Id).ValueGeneratedNever();
         builder.Property(note => note.Title).HasMaxLength(200).IsRequired();
         builder.Property(note => note.Body).IsRequired();
         builder.Property(note => note.Status).HasConversion<string>().HasMaxLength(20);

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Primer.Application.Auth;
 using Primer.Application.Common;
+using Primer.Application.Questions;
 using Primer.Domain.Common;
 using Primer.Domain.Users;
 
@@ -13,6 +14,7 @@ public sealed class ApiExceptionHandler : IExceptionHandler
         var (status, message) = exception switch
         {
             DuplicateEmailException duplicate => (StatusCodes.Status409Conflict, duplicate.Message),
+            DuplicateQuestionException duplicateQuestion => (StatusCodes.Status409Conflict, duplicateQuestion.Message),
             InvalidCredentialsException credentials => (StatusCodes.Status401Unauthorized, credentials.Message),
             WeakPasswordException weak => (StatusCodes.Status400BadRequest, weak.Message),
             InvalidRoleException role => (StatusCodes.Status400BadRequest, role.Message),

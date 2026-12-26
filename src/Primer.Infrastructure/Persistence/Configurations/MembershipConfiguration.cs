@@ -10,6 +10,7 @@ public sealed class MembershipConfiguration : IEntityTypeConfiguration<Membershi
     {
         builder.ToTable("memberships");
         builder.HasKey(membership => membership.Id);
+        builder.Property(membership => membership.Id).ValueGeneratedNever();
         builder.Property(membership => membership.Role).HasConversion<string>().HasMaxLength(20);
         builder.HasIndex(membership => new { membership.CohortId, membership.UserId }).IsUnique();
     }

@@ -2,7 +2,7 @@ using Primer.Domain.Users;
 
 namespace Primer.Application.Auth;
 
-public sealed class AuthService
+public sealed class AuthService : IAuthService
 {
     public const int MinimumPasswordLength = 8;
 

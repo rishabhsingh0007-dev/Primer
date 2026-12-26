@@ -1,5 +1,7 @@
 bin/
 obj/
+web/node_modules/
+web/dist/
 .vs/
 .vscode/
 .idea/
@@ -9,6 +11,8 @@ TestResults/
 coverage/
 *.DotSettings.user
 appsettings.*.local.json
+api-error.log
+api-run.log
 .env
 .env.*
 
