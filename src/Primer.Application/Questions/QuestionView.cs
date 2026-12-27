@@ -23,7 +23,7 @@ public sealed record QuestionView(
             ToApiStatus(question.Status),
             includeDraft ? latest?.Body : null,
             includeDraft ? latest?.Model : null,
-            question.Verdict?.Type.ToString().ToUpperInvariant(),
+            ToApiVerdict(question.Verdict?.Type),
             question.Verdict?.Correction,
             question.Verdict?.Remark);
     }
@@ -36,5 +36,14 @@ public sealed record QuestionView(
         QuestionStatus.Wrong => "WRONG",
         QuestionStatus.OutOfScope => "OUT_OF_SCOPE",
         _ => status.ToString().ToUpperInvariant()
+    };
+
+    private static string? ToApiVerdict(VerdictType? type) => type switch
+    {
+        VerdictType.Agree => "AGREE",
+        VerdictType.Wrong => "WRONG",
+        VerdictType.OutOfScope => "OUT_OF_SCOPE",
+        null => null,
+        _ => type.ToString()?.ToUpperInvariant()
     };
 }

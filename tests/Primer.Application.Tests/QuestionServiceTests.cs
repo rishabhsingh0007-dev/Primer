@@ -84,6 +84,18 @@ public sealed class QuestionServiceTests
         Assert.Equal("AGREE", seen.Verdict);
     }
 
+    [Fact]
+    public async Task Out_of_scope_uses_the_spaced_api_name()
+    {
+        var world = OpenWorld();
+        var asked = await world.Questions.AskAsync(world.MenteeId, UserRole.Mentee, world.Cohort.Id, "What does HTTP 404 mean?", CancellationToken.None);
+
+        var judged = await world.Questions.VerdictAsync(world.MentorId, UserRole.Mentor, asked.Id, "OUT_OF_SCOPE", null, null, null, CancellationToken.None);
+
+        Assert.Equal("OUT_OF_SCOPE", judged.Status);
+        Assert.Equal("OUT_OF_SCOPE", judged.Verdict);
+    }
+
     private static TestWorld OpenWorld(IAiDraftSource? drafts = null)
     {
         var mentorId = Guid.NewGuid();

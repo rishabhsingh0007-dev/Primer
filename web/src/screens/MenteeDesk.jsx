@@ -98,8 +98,8 @@ export default function MenteeDesk({ setError }) {
                   </div>
                   <div className="card verdict">
                     <p className="eyebrow">Mentor verdict</p>
-                    <p><strong>{item.verdict.replaceAll("_", " ")}</strong></p>
-                    <p>{item.correction || item.remark || "The mentor accepted the draft."}</p>
+                    <p><strong>{verdictLabel(item.verdict)}</strong></p>
+                    <p>{verdictDetail(item)}</p>
                   </div>
                 </div>
               )}
@@ -109,4 +109,17 @@ export default function MenteeDesk({ setError }) {
       </section>
     </>
   );
+}
+
+function verdictLabel(verdict) {
+  if (verdict === "OUTOFSCOPE" || verdict === "OUT_OF_SCOPE") return "OUT OF SCOPE";
+  return String(verdict || "").replaceAll("_", " ");
+}
+
+function verdictDetail(item) {
+  if (item.correction) return item.correction;
+  if (item.remark) return item.remark;
+  if (item.verdict === "AGREE") return "The mentor accepted the draft.";
+  if (item.verdict === "OUTOFSCOPE" || item.verdict === "OUT_OF_SCOPE") return "The mentor marked this out of scope.";
+  return "The mentor posted a verdict.";
 }
