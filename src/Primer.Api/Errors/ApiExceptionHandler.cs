@@ -20,6 +20,7 @@ public sealed class ApiExceptionHandler : IExceptionHandler
             InvalidRoleException role => (StatusCodes.Status400BadRequest, role.Message),
             AdminRegistrationNotAllowedException admin => (StatusCodes.Status400BadRequest, admin.Message),
             ForbiddenException forbidden => (StatusCodes.Status403Forbidden, forbidden.Message),
+            InvalidRequestException invalid => (StatusCodes.Status400BadRequest, invalid.Message),
             NotFoundException missing => (StatusCodes.Status404NotFound, missing.Message),
             DomainException domain => (StatusCodes.Status400BadRequest, domain.Message),
             _ => (0, string.Empty)

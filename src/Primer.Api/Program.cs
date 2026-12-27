@@ -12,6 +12,7 @@ using Primer.Application.Cohorts;
 using Primer.Application.Common;
 using Primer.Application.Notes;
 using Primer.Application.Questions;
+using Primer.Application.Reports;
 using Primer.Infrastructure.Auth;
 using Primer.Infrastructure.Drafts;
 using Primer.Infrastructure.Persistence;
@@ -71,6 +72,7 @@ builder.Services.AddScoped<ICohortRepository, CohortRepository>();
 builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<INoteRepository, NoteRepository>();
 builder.Services.AddScoped<IQuestionService, QuestionService>();
+builder.Services.AddScoped<ICohortReportService, CohortReportService>();
 builder.Services.AddScoped<IQuestionRepository, QuestionRepository>();
 builder.Services.AddScoped<IActivityLog, ActivityLog>();
 builder.Services.AddCors(options =>

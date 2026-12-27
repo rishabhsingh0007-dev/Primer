@@ -13,3 +13,10 @@ public sealed class NotFoundException : Exception
     {
     }
 }
+
+public sealed class InvalidRequestException : Exception
+{
+    public InvalidRequestException(string message) : base(message)
+    {
+    }
+}

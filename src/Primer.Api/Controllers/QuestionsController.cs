@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Primer.Api.Auth;
 using Primer.Application.Questions;
+using Primer.Application.Reports;
 
 namespace Primer.Api.Controllers;
 
@@ -10,10 +11,12 @@ namespace Primer.Api.Controllers;
 public sealed class QuestionsController : ControllerBase
 {
     private readonly IQuestionService _questions;
+    private readonly ICohortReportService _reports;
 
-    public QuestionsController(IQuestionService questions)
+    public QuestionsController(IQuestionService questions, ICohortReportService reports)
     {
         _questions = questions;
+        _reports = reports;
     }
 
     [HttpPost("api/cohorts/{cohortId:guid}/questions")]
@@ -70,14 +73,14 @@ public sealed class QuestionsController : ControllerBase
     [HttpGet("api/reports/ai-wrong")]
     public async Task<IActionResult> AiWrong([FromQuery] Guid cohortId, CancellationToken cancellationToken)
     {
-        var count = await _questions.AiWrongCountAsync(CurrentUser.Id(User), CurrentUser.Role(User), cohortId, cancellationToken);
+        var count = await _reports.AiWrongCountAsync(CurrentUser.Id(User), CurrentUser.Role(User), cohortId, cancellationToken);
         return Ok(new { cohortId, aiWrongCount = count });
     }
 
     [HttpGet("api/reports/cohort")]
     public async Task<ActionResult<CohortReport>> CohortReport([FromQuery] Guid cohortId, CancellationToken cancellationToken)
     {
-        return Ok(await _questions.ReportAsync(CurrentUser.Id(User), CurrentUser.Role(User), cohortId, cancellationToken));
+        return Ok(await _reports.ReportAsync(CurrentUser.Id(User), CurrentUser.Role(User), cohortId, cancellationToken));
     }
 }
 

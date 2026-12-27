@@ -13,14 +13,33 @@ public static class DatabaseStartup
         var db = scope.ServiceProvider.GetRequiredService<PrimerDbContext>();
         await db.Database.MigrateAsync();
 
-        var email = User.NormaliseEmail(app.Configuration["SeedAdmin:Email"] ?? "admin@primer.local");
-        if (await db.Users.AnyAsync(user => user.Email == email))
+        var passwords = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+        var now = DateTimeOffset.UtcNow;
+
+        await EnsureUserAsync(
+            db,
+            User.SeedAdministrator(
+                app.Configuration["SeedAdmin:Name"] ?? "Primer Admin",
+                app.Configuration["SeedAdmin:Email"] ?? "admin@primer.local",
+                passwords.Hash(app.Configuration["SeedAdmin:Password"] ?? "Admin123!"),
+                now));
+
+        await EnsureUserAsync(
+            db,
+            User.Register("Asha Mentor", "mentor@primer.local", passwords.Hash("Demo1234!"), UserRole.Mentor, now));
+
+        await EnsureUserAsync(
+            db,
+            User.Register("Ravi Mentee", "mentee@primer.local", passwords.Hash("Demo1234!"), UserRole.Mentee, now));
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task EnsureUserAsync(PrimerDbContext db, User user)
+    {
+        if (await db.Users.AnyAsync(existing => existing.Email == user.Email))
             return;
 
-        var passwords = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-        var password = app.Configuration["SeedAdmin:Password"] ?? "Admin123!";
-        var name = app.Configuration["SeedAdmin:Name"] ?? "Primer Admin";
-        db.Users.Add(User.SeedAdministrator(name, email, passwords.Hash(password), DateTimeOffset.UtcNow));
-        await db.SaveChangesAsync();
+        db.Users.Add(user);
     }
 }
