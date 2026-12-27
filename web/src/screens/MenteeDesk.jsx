@@ -55,8 +55,14 @@ export default function MenteeDesk({ setError }) {
         }}>
           <h3>Ask a question</h3>
           <p className="muted">Ask in your own words. A copied line from the notes is less useful than a real doubt.</p>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="What should I check first if I get a 404?" />
-          <button className="primary" type="submit" disabled={asking}>{asking ? "Asking..." : "Ask"}</button>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="What should I check first if I get a 404?" disabled={asking} />
+          <button className="primary" type="submit" disabled={asking}>{asking ? "Writing draft..." : "Ask"}</button>
+          {asking && (
+            <p className="ask-wait" role="status">
+              <span className="spinner" aria-hidden="true" />
+              Primer is writing a first draft from the foundation notes. This can take a little while. The mentor still gives the final verdict.
+            </p>
+          )}
         </form>
       </div>
       <section className="panel">
