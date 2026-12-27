@@ -1,11 +1,9 @@
 using Primer.Application.Activity;
-using Primer.Application.Auth;
 using Primer.Application.Cohorts;
 using Primer.Application.Common;
 using Primer.Application.Drafts;
 using Primer.Application.Notes;
 using Primer.Domain.Cohorts;
-using Primer.Domain.Notes;
 using Primer.Domain.Questions;
 using Primer.Domain.Users;
 
@@ -18,7 +16,6 @@ public sealed class QuestionService : IQuestionService
     private readonly ICohortService _cohorts;
     private readonly IAiDraftSource _drafts;
     private readonly IActivityLog _activity;
-    private readonly IUserRepository _users;
     private readonly IClock _clock;
 
     public QuestionService(
@@ -27,7 +24,6 @@ public sealed class QuestionService : IQuestionService
         ICohortService cohorts,
         IAiDraftSource drafts,
         IActivityLog activity,
-        IUserRepository users,
         IClock clock)
     {
         _questions = questions;
@@ -35,7 +31,6 @@ public sealed class QuestionService : IQuestionService
         _cohorts = cohorts;
         _drafts = drafts;
         _activity = activity;
-        _users = users;
         _clock = clock;
     }
 
@@ -119,22 +114,7 @@ public sealed class QuestionService : IQuestionService
         if (!cohort.HasActiveMentor(actorId))
             throw new ForbiddenException("Only an assigned mentor can give a verdict.");
 
-        var now = _clock.UtcNow;
-        switch (type.Trim().ToUpperInvariant())
-        {
-            case "AGREE":
-                question.Agree(actorId, remark, now);
-                break;
-            case "WRONG":
-                question.MarkWrong(actorId, correction ?? string.Empty, now);
-                break;
-            case "OUT_OF_SCOPE":
-                question.MarkOutOfScope(actorId, remark, shortAnswer, now);
-                break;
-            default:
-                throw new ForbiddenException("Verdict must be AGREE, WRONG, or OUT_OF_SCOPE.");
-        }
-
+        ApplyVerdict(question, actorId, type, correction, remark, shortAnswer);
         await _questions.SaveAsync(cancellationToken);
         await _activity.AuditAsync(actorId, "VerdictPosted", question.Id.ToString(), cancellationToken);
         var notice = type.Trim().Equals("OUT_OF_SCOPE", StringComparison.OrdinalIgnoreCase)
@@ -144,33 +124,23 @@ public sealed class QuestionService : IQuestionService
         return QuestionView.From(question, includeDraft: true);
     }
 
-    public async Task<int> AiWrongCountAsync(Guid actorId, UserRole actorRole, Guid cohortId, CancellationToken cancellationToken)
+    private void ApplyVerdict(Question question, Guid mentorId, string type, string? correction, string? remark, string? shortAnswer)
     {
-        if (actorRole != UserRole.Admin)
-            await _cohorts.RequireVisibleCohort(actorId, actorRole, cohortId, cancellationToken);
-
-        return await _questions.CountWrongAsync(cohortId, cancellationToken);
-    }
-
-    public async Task<CohortReport> ReportAsync(Guid actorId, UserRole actorRole, Guid cohortId, CancellationToken cancellationToken)
-    {
-        var cohort = await _cohorts.RequireVisibleCohort(actorId, actorRole, cohortId, cancellationToken);
-        if (actorRole != UserRole.Admin && !cohort.HasActiveMentor(actorId))
-            throw new ForbiddenException("Only an admin or an assigned mentor can read this report.");
-
-        var workload = new List<MentorWorkload>();
-        foreach (var row in await _questions.CountVerdictsByMentorAsync(cohortId, cancellationToken))
+        var now = _clock.UtcNow;
+        switch (type.Trim().ToUpperInvariant())
         {
-            var mentor = await _users.FindByIdAsync(row.MentorId, cancellationToken);
-            workload.Add(new MentorWorkload(row.MentorId, mentor?.Name ?? "Mentor", row.VerdictCount));
+            case "AGREE":
+                question.Agree(mentorId, remark, now);
+                break;
+            case "WRONG":
+                question.MarkWrong(mentorId, correction ?? string.Empty, now);
+                break;
+            case "OUT_OF_SCOPE":
+                question.MarkOutOfScope(mentorId, remark, shortAnswer, now);
+                break;
+            default:
+                throw new InvalidRequestException("Verdict must be AGREE, WRONG, or OUT_OF_SCOPE.");
         }
-
-        return new CohortReport(
-            cohortId,
-            await _questions.CountByStatusAsync(cohortId, QuestionStatus.NeedsVerdict, cancellationToken),
-            await _questions.CountByStatusAsync(cohortId, QuestionStatus.Wrong, cancellationToken),
-            await _questions.CountByStatusAsync(cohortId, QuestionStatus.OutOfScope, cancellationToken),
-            workload);
     }
 
     private async Task TryDraftAsync(Question question, CancellationToken cancellationToken)
@@ -215,60 +185,7 @@ public sealed class QuestionService : IQuestionService
             "AGREED" => QuestionStatus.Agreed,
             "WRONG" => QuestionStatus.Wrong,
             "OUT_OF_SCOPE" => QuestionStatus.OutOfScope,
-            _ => throw new ForbiddenException("Unknown question status.")
+            _ => throw new InvalidRequestException("Unknown question status.")
         };
     }
-}
-
-public sealed class DuplicateQuestionException : Exception
-{
-    public DuplicateQuestionException() : base("This question was already asked in this cohort.")
-    {
-    }
-}
-
-public sealed record CohortReport(
-    Guid CohortId,
-    int NeedsVerdictCount,
-    int AiWrongCount,
-    int OutOfScopeCount,
-    IReadOnlyList<MentorWorkload> MentorWorkload);
-
-public sealed record MentorWorkload(Guid MentorId, string Name, int VerdictCount);
-
-public sealed record QuestionView(
-    Guid Id,
-    Guid CohortId,
-    string Text,
-    string Status,
-    string? Draft,
-    string? DraftModel,
-    string? Verdict,
-    string? Correction,
-    string? Remark)
-{
-    public static QuestionView From(Question question, bool includeDraft)
-    {
-        var latest = question.Drafts.OrderByDescending(draft => draft.CreatedAt).FirstOrDefault();
-        return new QuestionView(
-            question.Id,
-            question.CohortId,
-            question.Text,
-            ToApiStatus(question.Status),
-            includeDraft ? latest?.Body : null,
-            includeDraft ? latest?.Model : null,
-            question.Verdict?.Type.ToString().ToUpperInvariant(),
-            question.Verdict?.Correction,
-            question.Verdict?.Remark);
-    }
-
-    private static string ToApiStatus(QuestionStatus status) => status switch
-    {
-        QuestionStatus.WaitingForDraft => "WAITING_FOR_DRAFT",
-        QuestionStatus.NeedsVerdict => "NEEDS_VERDICT",
-        QuestionStatus.Agreed => "AGREED",
-        QuestionStatus.Wrong => "WRONG",
-        QuestionStatus.OutOfScope => "OUT_OF_SCOPE",
-        _ => status.ToString().ToUpperInvariant()
-    };
 }
