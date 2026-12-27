@@ -1,12 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.js";
 
-const demos = [
-  { role: "Admin", email: "admin@primer.local", password: "Admin123!" },
-  { role: "Mentor", email: "mentor@primer.local", password: "Demo1234!" },
-  { role: "Mentee", email: "mentee@primer.local", password: "Demo1234!" }
-];
-
 export default function AuthScreen({ onSignedIn }) {
   const [mode, setMode] = useState("login");
   const [error, setError] = useState("");
@@ -31,11 +25,6 @@ export default function AuthScreen({ onSignedIn }) {
     }
   }
 
-  function fillDemo(account) {
-    setMode("login");
-    setForm({ ...form, email: account.email, password: account.password });
-  }
-
   return (
     <div className="auth-page">
       <section className="auth-story">
@@ -50,7 +39,7 @@ export default function AuthScreen({ onSignedIn }) {
       </section>
       <section className="auth-panel">
         <h2>{mode === "login" ? "Sign in" : "Create an account"}</h2>
-        <p className="muted">{mode === "login" ? "Use a demo account, or your own." : "Public sign-up can create a mentee or a mentor."}</p>
+        <p className="muted">{mode === "login" ? "Enter your email and password." : "Public sign-up can create a mentee or a mentor."}</p>
         <form onSubmit={submit}>
           {mode === "register" && (
             <>
@@ -71,15 +60,6 @@ export default function AuthScreen({ onSignedIn }) {
             {mode === "login" ? "Need an account" : "Have an account"}
           </button>
         </form>
-        <div className="demo-box">
-          <p>Demo accounts</p>
-          {demos.map((account) => (
-            <button key={account.email} type="button" className="demo-chip" onClick={() => fillDemo(account)}>
-              <strong>{account.role}</strong>
-              <span>{account.email}</span>
-            </button>
-          ))}
-        </div>
       </section>
     </div>
   );

@@ -58,7 +58,7 @@ button {
   flex-direction: column;
   justify-content: center;
 }
-.auth-panel form, .demo-box, .panel, .thread, .note-card, .row-card, .card {
+.auth-panel form, .panel, .thread, .note-card, .row-card, .card {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -73,7 +73,7 @@ input, textarea, select {
   background: white;
 }
 textarea { min-height: 110px; resize: vertical; }
-.primary, .danger, .secondary, .ghost, .queue-item, .demo-chip, .text {
+.primary, .danger, .secondary, .ghost, .queue-item, .text {
   border: 0;
   border-radius: 999px;
   padding: 10px 16px;
@@ -86,17 +86,6 @@ textarea { min-height: 110px; resize: vertical; }
 .muted { color: var(--muted); }
 .banner { padding: 10px 12px; border-radius: 12px; }
 .error { background: #fdecec; color: var(--danger); }
-.demo-box { margin-top: 22px; padding: 16px; }
-.demo-box p { margin: 0 0 10px; font-weight: 700; }
-.demo-chip {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  background: var(--sand);
-  margin-top: 8px;
-  border-radius: 12px;
-}
-
 .app-shell { min-height: 100vh; display: grid; grid-template-columns: 260px 1fr; }
 .sidebar {
   background: #163532;
