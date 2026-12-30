@@ -1,0 +1,22 @@
+bin/
+obj/
+web/node_modules/
+web/dist/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+TestResults/
+coverage/
+*.DotSettings.user
+appsettings.*.local.json
+api-error.log
+api-run.log
+.env
+.env.*
+
+# Specs and notes stay on the machine. The repo holds code.
+*.md
+!README.md
+web/.vite/
